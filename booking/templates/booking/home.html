@@ -1,0 +1,100 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Home — IRCTC Booking Portal{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Main Search Card -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h4 class="mb-0 fw-bold">Search Trains</h4>
+                <small class="text-white-50">From, To, Journey Date aur Class select karein</small>
+            </div>
+            <div class="card-body p-4">
+                <form method="get" action="{% url 'booking:train_list' %}" novalidate>
+                    {% if search_form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ search_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ search_form.source.id_for_label }}" class="form-label fw-semibold">
+                                {{ search_form.source.label }}
+                            </label>
+                            {{ search_form.source }}
+                            {% for error in search_form.source.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ search_form.destination.id_for_label }}" class="form-label fw-semibold">
+                                {{ search_form.destination.label }}
+                            </label>
+                            {{ search_form.destination }}
+                            {% for error in search_form.destination.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ search_form.journey_date.id_for_label }}" class="form-label fw-semibold">
+                                {{ search_form.journey_date.label }}
+                            </label>
+                            {{ search_form.journey_date }}
+                            {% for error in search_form.journey_date.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ search_form.class_type.id_for_label }}" class="form-label fw-semibold">
+                                {{ search_form.class_type.label }}
+                            </label>
+                            {{ search_form.class_type }}
+                            {% for error in search_form.class_type.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            Search Trains
+                        </button>
+                        <a href="{% url 'booking:train_list' %}" class="btn btn-outline-secondary">
+                            View All Trains
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick PNR Check Sidebar -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0 fw-bold">PNR Status</h5>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <form method="get" action="{% url 'booking:pnr_status' %}">
+                    <label for="{{ pnr_form.pnr.id_for_label }}" class="form-label fw-semibold">
+                        {{ pnr_form.pnr.label }}
+                    </label>
+                    {{ pnr_form.pnr }}
+                    {% for error in pnr_form.pnr.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-dark w-100 mt-3 fw-semibold">
+                        Check PNR
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "booking/base.html" %}
+
+{% block title %}Book Ticket — IRCTC Booking Portal{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left: Journey Summary -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 sticky-top" style="top: 1rem;">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0 fw-bold">Journey Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <span class="badge bg-primary">{{ train.train_number }}</span>
+                    <strong class="ms-1">{{ train.train_name }}</strong>
+                </div>
+                <p class="small text-muted mb-3">
+                    {{ train.get_train_type_display }} &bull; {{ distance_km }} km
+                </p>
+
+                <ul class="list-group list-group-flush small mb-3">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">From</span>
+                        <strong>{{ source_station.name }} ({{ source_station.code }})</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">To</span>
+                        <strong>{{ destination_station.name }} ({{ destination_station.code }})</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Journey Date</span>
+                        <strong>{{ journey_date|date:"d M Y" }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Class</span>
+                        <strong>{{ train_class.get_class_type_display }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Available Seats</span>
+                        <span class="badge bg-success">{{ live_seats }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Fare / Passenger</span>
+                        <strong class="text-primary">&#8377;{{ fare_per_passenger }}</strong>
+                    </li>
+                </ul>
+
+                <div class="alert alert-light border mb-0 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Estimated Total</span>
+                    <span class="fs-5 fw-bold text-success" id="estimated-total">&#8377;{{ fare_per_passenger }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Passenger FormSet -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Passenger Details</h5>
+                <small class="text-muted">Max 6 passengers per ticket</small>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Hidden fields so POST preserves route & date -->
+                    <input type="hidden" name="source_station" value="{{ source_station.id }}">
+                    <input type="hidden" name="destination_station" value="{{ destination_station.id }}">
+                    <input type="hidden" name="journey_date" value="{{ journey_date|date:'Y-m-d' }}">
+
+                    {{ formset.management_form }}
+
+                    {% if formset.non_form_errors %}
+                        <div class="alert alert-danger">
+                            {{ formset.non_form_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div id="passenger-forms-container" class="d-flex flex-column gap-3">
+                        {% for form in formset %}
+                            <div class="passenger-form border rounded p-3 bg-light-subtle">
+                                {{ form.id }}
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0 passenger-title">Passenger {{ forloop.counter }}</h6>
+                                    {% if form.DELETE %}
+                                        <div class="form-check form-check-inline mb-0">
+                                            {{ form.DELETE }}
+                                            <label class="form-check-label small text-danger" for="{{ form.DELETE.id_for_label }}">
+                                                Remove
+                                            </label>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                {% if form.non_field_errors %}
+                                    <div class="text-danger small mb-2">{{ form.non_field_errors }}</div>
+                                {% endif %}
+
+                                <div class="row g-3">
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold" for="{{ form.name.id_for_label }}">Name</label>
+                                        {{ form.name }}
+                                        {% for error in form.name.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small fw-semibold" for="{{ form.age.id_for_label }}">Age</label>
+                                        {{ form.age }}
+                                        {% for error in form.age.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small fw-semibold" for="{{ form.gender.id_for_label }}">Gender</label>
+                                        {{ form.gender }}
+                                        {% for error in form.gender.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold" for="{{ form.berth_preference.id_for_label }}">Berth Pref.</label>
+                                        {{ form.berth_preference }}
+                                        {% for error in form.berth_preference.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Hidden Empty Form Template for Dynamic Cloning -->
+                    <template id="empty-passenger-form">
+                        <div class="passenger-form border rounded p-3 bg-light-subtle">
+                            {{ formset.empty_form.id }}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold mb-0 passenger-title">Passenger __NUM__</h6>
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-dynamic-form">
+                                    Remove
+                                </button>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold">Name</label>
+                                    {{ formset.empty_form.name }}
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold">Age</label>
+                                    {{ formset.empty_form.age }}
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold">Gender</label>
+                                    {{ formset.empty_form.gender }}
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Berth Pref.</label>
+                                    {{ formset.empty_form.berth_preference }}
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+                        <button type="button" id="add-passenger-btn" class="btn btn-outline-primary fw-semibold">
+                            + Add Another Passenger
+                        </button>
+                        <button type="submit" class="btn btn-success px-4 fw-semibold">
+                            Confirm &amp; Book Ticket
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const container = document.getElementById("passenger-forms-container");
+    const addBtn = document.getElementById("add-passenger-btn");
+    const emptyTemplate = document.getElementById("empty-passenger-form").innerHTML;
+    const totalFormsInput = document.getElementById("id_{{ formset.prefix }}-TOTAL_FORMS");
+    const farePerPassenger = parseFloat("{{ fare_per_passenger }}") || 0;
+    const maxForms = parseInt("{{ formset.max_num }}", 10) || 6;
+    const totalEl = document.getElementById("estimated-total");
+
+    function updateFareAndLabels() {
+        const cards = container.querySelectorAll(".passenger-form");
+        let activeCount = 0;
+        cards.forEach((card, idx) => {
+            const title = card.querySelector(".passenger-title");
+            if (title) {
+                title.textContent = "Passenger " + (idx + 1);
+            }
+            const delCheckbox = card.querySelector('input[type="checkbox"][name$="-DELETE"]');
+            if (!delCheckbox || !delCheckbox.checked) {
+                activeCount += 1;
+            }
+        });
+        totalEl.innerHTML = "&#8377;" + (activeCount * farePerPassenger).toFixed(2);
+        addBtn.disabled = cards.length >= maxForms;
+    }
+
+    addBtn.addEventListener("click", function () {
+        const formCount = parseInt(totalFormsInput.value, 10);
+        if (formCount >= maxForms) {
+            return;
+        }
+        const newHtml = emptyTemplate
+            .replace(/__prefix__/g, formCount)
+            .replace(/__NUM__/g, formCount + 1);
+
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = newHtml.trim();
+        const newCard = wrapper.firstElementChild;
+        container.appendChild(newCard);
+
+        totalFormsInput.value = formCount + 1;
+        updateFareAndLabels();
+    });
+
+    container.addEventListener("click", function (e) {
+        if (e.target.classList.contains("remove-dynamic-form")) {
+            const card = e.target.closest(".passenger-form");
+            card.remove();
+            // Re-index remaining forms and update TOTAL_FORMS
+            const remaining = container.querySelectorAll(".passenger-form");
+            remaining.forEach((el, newIndex) => {
+                el.querySelectorAll("input, select, textarea, label").forEach((field) => {
+                    if (field.name) {
+                        field.name = field.name.replace(/-\d+-/, "-" + newIndex + "-");
+                    }
+                    if (field.id) {
+                        field.id = field.id.replace(/-\d+-/, "-" + newIndex + "-");
+                    }
+                    if (field.htmlFor) {
+                        field.htmlFor = field.htmlFor.replace(/-\d+-/, "-" + newIndex + "-");
+                    }
+                });
+            });
+            totalFormsInput.value = remaining.length;
+            updateFareAndLabels();
+        }
+    });
+
+    container.addEventListener("change", function (e) {
+        if (e.target.type === "checkbox" && e.target.name.endsWith("-DELETE")) {
+            updateFareAndLabels();
+        }
+    });
+
+    updateFareAndLabels();
+});
+</script>
+{% endblock %}
